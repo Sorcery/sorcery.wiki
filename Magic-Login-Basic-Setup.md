@@ -3,7 +3,7 @@
 1. First, adjust your settings in `config/initializers/sorcery.rb` Make sure `:magic_login` is listed in `Rails.application.config.sorcery.submodules =` and the additional relevant settings are specified, including the mailer class.
 
 2. Add to your routes file
-_**Route and controller names are only examples, use any names that works for your app:**_
+_**Route and controller names are only examples, use any names that work for your app:**_
 ```
   resources :magic_links, only: [:create]
   # this is for creating a new magic link and sending it to your user
@@ -32,6 +32,7 @@ class MagicLinksController < ApplicationController
       @user.generate_magic_login_token! # this is required by your mailer in the next step
 
       LoginMailer.with(user: @user).magic_login_email.deliver_later #or deliver_now
+      redirect_to root_path, notice: 'Magic link sent!'
     else
       redirect_to new_user_path #ask user to create account or whatever logic you want here
     end
