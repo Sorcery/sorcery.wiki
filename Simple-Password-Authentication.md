@@ -192,7 +192,7 @@ Let's fix that by protecting our sensitive controller actions:
 before_action :require_login
 
 # app/controllers/users_controller.rb
-skip_before_action :require_login, only: [:index, :new, :create]
+skip_before_action :require_login, only: [:index, :new, :create] # this should only be used if you are allowing users to register themselves. 
 
 # app/controllers/user_sessions_controller.rb
 skip_before_action :require_login, only: [:new, :create]
