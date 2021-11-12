@@ -26,7 +26,7 @@ To get some views and controllers fast, we'll run rails scaffold generator, and 
 
 We don't want users to edit/view their crypted password or salt, so we'll remove these from all templates in app/views/users/.
 
-We also need to allow UsersController receive form attributes:
+We also need to allow UsersController receive form attributes, and to remove crypted password and salt from `user_params`:
 ```ruby
 class UsersController < ApplicationController
   # ...
