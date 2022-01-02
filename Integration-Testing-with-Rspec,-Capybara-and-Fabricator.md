@@ -2,7 +2,7 @@ If you want to write integration tests with Sorcery, Capybara, and Fabricator yo
 
 ### Create a test helper module 
 
-Somewhere in your spec directory add the following module. `spec/support` is a good choice. The `user_sessions_url` is the generated path to your UserSessionsController.
+Somewhere in your spec directory add the following module. `spec/support/authentication.rb` is a good choice. The `user_sessions_url` is the generated path to your UserSessionsController.
 
 ```ruby
 module Sorcery
@@ -20,7 +20,7 @@ end
 
 ### Include the helper module
 
-In `spec/spec_helper.rb`, include the test helper module.
+In `spec/rails_helper.rb`, include the test helper module.
 
 ```ruby
 RSpec.configure do |config|
