@@ -52,17 +52,23 @@ You will also need to configure your `sessions_controller.rb` or equivalent file
 # sessions_controller
 def create
   login(params[:email], params[:password], params[:remember]) do |user, failure|      
-    if user 
-    else
-      case failure
-      when :invalid_password
-        user.register_failed_login!
-      when :locked
-        UserMailer.activation_needed_email(user.id).deliver_later
-        puts "oh no, you're locked out! Please check your email" 
+      if failure
+        case failure
+          when :invalid_password
+            user.register_failed_login!
+            flash.now[:alert] = 'Login failed'
+            render action: 'new'
+          when :locked
+            UserMailer.send_unlock_token_email(user.id).deliver_later
+            flash.now[:alert] = "oh no, you're locked out! Please check your email"
+            render action: 'new'
+          else # invalid_login or any other error
+            flash.now[:alert] = 'Login failed'
+            render action: 'new'
+        end
+      else
+        redirect_back_or_to(:root, notice: 'Login successful')
       end
-     end
-  end
 end
 ```
 
