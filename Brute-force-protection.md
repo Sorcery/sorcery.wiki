@@ -52,23 +52,31 @@ You will also need to configure your `sessions_controller.rb` or equivalent file
 # sessions_controller
 def create
   login(params[:email], params[:password], params[:remember]) do |user, failure|      
-      if failure
-        case failure
-          when :invalid_password
-            user.register_failed_login!
-            flash.now[:alert] = 'Login failed'
-            render action: 'new'
-          when :locked
-            UserMailer.send_unlock_token_email(user.id).deliver_later
-            flash.now[:alert] = "oh no, you're locked out! Please check your email"
-            render action: 'new'
-          else # invalid_login or any other error
-            flash.now[:alert] = 'Login failed'
-            render action: 'new'
-        end
-      else
-        redirect_back_or_to(:root, notice: 'Login successful')
+    # if the login fails, we need to handle it
+    # based on the different failure cases
+    if failure
+      case failure
+        # increase failed_login_count for user before rerender
+        when :invalid_password
+          user.register_failed_login!
+          flash.now[:alert] = 'Login failed'
+          render action: 'new'
+        # send user an email when they are locked out before rerender
+        when :locked
+          UserMailer.unlock_token_email(user.id).deliver_later
+          flash.now[:alert] = "oh no, you're locked out! Please check your email"
+          render action: 'new'
+        # invalid_login or any other error - just rerender
+        else
+          flash.now[:alert] = 'Login failed'
+          render action: 'new'
       end
+    # since there are no login failures, we can redirect the user
+    # back to wherever they were trying to go, or the root page
+    else
+      redirect_back_or_to(:root, notice: 'Login successful')
+    end
+  end
 end
 ```
 
