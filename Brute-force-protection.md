@@ -86,10 +86,9 @@ Now please configure your Mailer
 # UserMailer.rb
 def send_unlock_token_email(user_id)
     @user = User.find(user_id)
-    # @url  = # add unlock account url
+    @url  = unlock_accounts_url(@user.unlock_token)
     mail(:to => @user.email,
-         :subject => "Please unlock your account",
-         :from => "#{@user.email}"
+         :subject => "Please unlock your account"
          )
   end
 
