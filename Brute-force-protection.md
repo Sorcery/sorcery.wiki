@@ -56,21 +56,19 @@ def create
     # based on the different failure cases
     if failure
       case failure
-        # increase failed_login_count for user before rerender
+        # increase failed_login_count for user
         when :invalid_password
           user.register_failed_login!
           flash.now[:alert] = 'Login failed'
-          render action: 'new'
-        # send user an email when they are locked out before rerender
+        # send user an email when they are locked out
         when :locked
           UserMailer.unlock_token_email(user.id).deliver_later
           flash.now[:alert] = "oh no, you're locked out! Please check your email"
-          render action: 'new'
-        # invalid_login or any other error - just rerender
+        # invalid_login or any other error
         else
           flash.now[:alert] = 'Login failed'
-          render action: 'new'
       end
+      render action: 'new'
     # since there are no login failures, we can redirect the user
     # back to wherever they were trying to go, or the root page
     else
