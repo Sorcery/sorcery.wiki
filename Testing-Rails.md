@@ -54,6 +54,7 @@ In your test/spec helper make sure to include:
 ```ruby
 RSpec.configure do |config|
   config.include Sorcery::TestHelpers::Rails::Controller, type: :controller
+  config.include Sorcery::TestHelpers::Rails::Request, type: :request
   config.include Sorcery::TestHelpers::Rails::Integration, type: :feature
 end
 ```
