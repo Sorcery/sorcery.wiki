@@ -4,7 +4,7 @@
 
 2. Add to your routes file
 _**Route and controller names are only examples, use any names that work for your app:**_
-```
+```rb
   resources :magic_links, only: [:create]
   # this is for creating a new magic link and sending it to your user
 
@@ -12,7 +12,7 @@ _**Route and controller names are only examples, use any names that work for you
   # this creates the new session when the user clicks on the generated link
 ```
 3. Create a form that allows users to request a magic login link email
-```
+```erb
 <%= form_with url: magic_links_path, method: :post do |f| %> # this sends a post request to the controller below
   <%= f.label :email, 'Email address' %>
   <%= f.email_field :email, autocomplete: :email, required: true %>
@@ -21,7 +21,7 @@ _**Route and controller names are only examples, use any names that work for you
 ```
 
 4. In your `controllers/magic_links_controller.rb`
-```
+```rb
 class MagicLinksController < ApplicationController
   skip_before_action :require_login, only: [:create]
 
@@ -40,7 +40,7 @@ class MagicLinksController < ApplicationController
 end
 ```
 5. Send an email with the magic token
-```
+```rb
 class LoginMailer < ApplicationMailer
   def magic_login_email
     @user = params[:user]
@@ -56,7 +56,7 @@ class LoginMailer < ApplicationMailer
 end
 ```
 6. In your `controllers/magic_sessions_controller.rb`
-```
+```rb
 class MagicSessionsController < ApplicationController
   skip_before_action :require_login, only: [:new]
 
