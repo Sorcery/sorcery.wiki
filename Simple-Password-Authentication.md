@@ -1,5 +1,5 @@
 In this tutorial we will add Sorcery as the registration/authentication engine to **Rails 4 app**.
-At the end of the tutorial we will be able to register a user, and then login and logout with a username and a password. test
+At the end of the tutorial we will be able to register a user, and then login and logout with a username and a password.
 
 Let's start from adding the sorcery gem into the Gemfile, and 'bundle install'. In the app's Gemfile:
 
