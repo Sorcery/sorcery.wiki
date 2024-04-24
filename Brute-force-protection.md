@@ -58,11 +58,9 @@ def create
       case failure
         # increase failed_login_count for user
         when :invalid_password
-          user.register_failed_login!
           flash.now[:alert] = 'Login failed'
         # send user an email when they are locked out
         when :locked
-          UserMailer.unlock_token_email(user.id).deliver_later
           flash.now[:alert] = "oh no, you're locked out! Please check your email"
         # invalid_login or any other error
         else
