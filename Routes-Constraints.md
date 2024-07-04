@@ -46,3 +46,5 @@ MyApp::Application.routes.draw do
 
 end
 ```
+
+It should be noted that the constraint `current_user` is not the same as sorcery's (`current_user`)[https://github.com/Sorcery/sorcery/blob/d8ce48a407d0b24ed20c8c8bd5010c9b084cd1b0/lib/sorcery/controller.rb#L86]. If you are wrapping a route that already calls sorcery's `current_user`, you will effectively be doubling the amount of database calls to User.find_by_id(). The constraints methodology would be more useful for wrapping engines or other routes that you do not want to modify the code for. It is more efficient to use the `require_login` before action as all calls to Sorcery's `current_user` are cached. Only 1 call to the db is made per request no matter how many times you call `current_user`.
