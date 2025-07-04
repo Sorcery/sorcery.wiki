@@ -99,7 +99,17 @@ resources :users do
 end
 ```
 
-Now when a user is created, an email will be sent to him. Currently it's not a very informative email, but we will fix that:
+Now when a user is created, an email will be sent to him. Before saving a new user, you must call `setup_activation` to generate the activation token and its expiration time. This step is required to ensure the activation email has a valid token.
+
+```ruby
+@user = User.new(user_params)
+@user.setup_activation
+if @user.save
+  # activation email will be sent automatically
+end
+```
+
+Currently it's not a very informative email, but we will fix that:
 
 ```ruby
 # app/mailers/user_mailer.rb
@@ -146,7 +156,7 @@ Here is the equivalent in html:
     To login to the site, just follow this link: <%= @url %> .
     <p>
     </p>
-    <p>Thanks for joining and have a great day!</p>    
+    <p>Thanks for joining and have a great day!</p>
   </body>
 </html>
 ```
@@ -192,3 +202,5 @@ To resend the activation email after user changes email address, add following c
 before_update :setup_activation, if: -> { email_changed? }
 after_update :send_activation_needed_email!, if: -> { previous_changes["email"].present? }
 ```
+
+`setup_activation` is needed here to generate a new activation token when the user's email changes.
