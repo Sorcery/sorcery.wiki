@@ -1,7 +1,7 @@
-In this tutorial we will add Sorcery as the registration/authentication engine to **Rails 4 app**.
+In this tutorial, we will add Sorcery as the registration/authentication engine to a **Rails 8 app**.
 At the end of the tutorial we will be able to register a user, and then login and logout with a username and a password.
 
-Let's start from adding the sorcery gem into the Gemfile, and 'bundle install'. In the app's Gemfile:
+Let's start by adding the sorcery gem into the Gemfile and running 'bundle install'. In the app's Gemfile:
 
 ```ruby
 # Gemfile
@@ -11,43 +11,50 @@ gem 'sorcery'
 
 We'll start building the app by running this generator added by sorcery:
 
-    rails g sorcery:install
+```sh
+bin/rails g sorcery:install
+```
 
 It will create the initializer file, the User model, unit test stubs, and the default migration, which we want to run now:
 
-    rake db:migrate
+```sh
+bin/rails db:migrate
+```
 
+To get some views and controllers fast, we'll run rails scaffold generator: 
 
-
-To get some views and controllers fast, we'll run rails scaffold generator, and skip the files we already created (we'll need to delete the new migration manually though):
-
-    rails g scaffold_controller user email:string crypted_password:string salt:string
-
+```sh
+bin/rails g scaffold_controller user email:string crypted_password:string salt:string
+```
 
 We don't want users to edit/view their crypted password or salt, so we'll remove these from all templates in app/views/users/.
 
-We also need to allow UsersController receive form attributes, and to remove crypted password and salt from `user_params`:
+We also need to allow UsersController to receive form attributes, and to remove the crypted password and salt from `user_params`:
+
 ```ruby
 class UsersController < ApplicationController
   # ...
   private
 
   def user_params
-    params.require(:user).permit(:email, :password, :password_confirmation)
+    params.expect(user: [:email, :password, :password_confirmation])
   end
 end
 ```
+
 We'll need to add a password 'virtual' field instead, that will hold the password before it is encrypted into the database:
 
 ```rhtml
 # app/views/users/_form.html.erb
+
 <div class="field">
-   <%= form.label :password %><br />
-   <%= form.password_field :password %>
+  <%= form.label :password %><br />
+  <%= form.password_field :password %>
 </div>
+
 <div class="field">
-   <%= form.label :password_confirmation %><br />
-   <%= form.password_field :password_confirmation %>
+  <%= form.label :password_confirmation %><br />
+  <%= form.password_field :password_confirmation %>
 </div>
 ```
 
@@ -55,10 +62,10 @@ The virtual attributes will be added via `validates :password, confirmation: tru
 
 ```ruby
 # app/models/user.rb
-class User < ActiveRecord::Base
+class User < ApplicationRecord
   authenticates_with_sorcery!
 
-  validates :password, length: { minimum: 3 }, if: -> { new_record? || changes[:crypted_password] }
+  validates :password, length: { minimum: 8 }, if: -> { new_record? || changes[:crypted_password] }
   validates :password, confirmation: true, if: -> { new_record? || changes[:crypted_password] }
   validates :password_confirmation, presence: true, if: -> { new_record? || changes[:crypted_password] }
 
@@ -67,26 +74,30 @@ end
 ```
 
 And we need to define routes.
+
 ```ruby
 # config/routes.rb
-root :to => 'users#index'
+
+root to: 'users#index'
 resources :users
 ```
 
-Now run the app and create a new user at [http://0.0.0.0:3000/users](http://0.0.0.0:3000/users).
+Now run the app and create a new user at [http://0.0.0.0:3000/](http://0.0.0.0:3000/).
+
 Voila! The password was automatically encrypted, and a salt was also auto-created!
-By default the encryption algorithm used is BCrypt (using the bcrypt-ruby gem) but that can be configured, as well as the salt, and the database field names.
+By default, the encryption algorithm used is BCrypt (using the [bcrypt-ruby](https://github.com/bcrypt-ruby/bcrypt-ruby)), but this can be configured, as well as the salt, and the database field names.
 
 Now we need a way to login after registering, so we'll generate a controller for that:
 
-
-    rails g controller UserSessions new create destroy
-
+```sh
+bin/rails g controller UserSessions new create destroy
+```
 
 Make it look like this:
 
 ```ruby
 # app/controllers/user_sessions_controller.rb
+
 class UserSessionsController < ApplicationController
   def create
     @user = login(params[:email], params[:password])
@@ -95,6 +106,7 @@ class UserSessionsController < ApplicationController
       redirect_back_or_to(:users, notice: 'Login successful')
     else
       flash.now[:alert] = 'Login failed'
+
       render action: 'new'
     end
   end
@@ -107,7 +119,7 @@ end
 ```
 
 'login' takes care of login, 'logout' takes care of logout.
-'redirect_back_or_to' takes care of redirecting the user to the page he asked for before reaching the login form, if such a page exists.
+'redirect_back_or_to' takes care of redirecting the user to the page they requested before reaching the login form, if such a page exists.
 
 Let's create the login form:
 
@@ -137,47 +149,47 @@ Let's create the login form:
 <% end %>
 ```
 
-And define some routes. At this point make sure your routes.rb file includes these routes and remove others:
+And define some routes. At this point, make sure your routes.rb file includes these routes and remove others:
 
 ```ruby
 # config/routes.rb
 root :to => 'users#index'
 resources :users
 
-get 'login' => 'user_sessions#new', :as => :login
+get 'login' => 'user_sessions#new', as: :login
 post 'login' => "user_sessions#create"
-post 'logout' => 'user_sessions#destroy', :as => :logout
+post 'logout' => 'user_sessions#destroy', as: :logout
 ```
 
 One Last thing, we need some navigation links, and a way to display flash messages:
 
 ```rhtml
 # app/views/layouts/application.html.erb
+
 <!DOCTYPE html>
 <html>
   <head>
     <title>Tutorial</title>
-      <%= stylesheet_link_tag    "application" %>
-      <%= javascript_include_tag "application" %>
-      <%= csrf_meta_tags %>
+    <!-- snip -->
   </head>
   <body>
 
   <div id="nav">
     <% if current_user %>
       <%= link_to "Edit Profile", edit_user_path(current_user.id) %>
-      <%= link_to "Logout", :logout, method: :post %>
+      <%= link_to "Logout", logout_path, data: { turbo-method: :post } %>
     <% else %>
       <%= link_to "Register", new_user_path %> |
-      <%= link_to "Login", :login %>
+      <%= link_to "Login", login_path %>
     <% end %>
   </div>
   <div>
     <p id="notice"><%= flash[:notice] %></p>
     <p id="alert"><%= flash[:alert] %></p>
   </div>
-  <%= yield %>
-
+  <div>  
+    <%= yield %>
+  </div>
   </body>
 </html>
 ```
@@ -205,7 +217,7 @@ This means when you register a user, you will be redirected to a protected actio
 # app/controllers/users_controller.rb
 ...
 if @user.save
-  redirect_to(:users, notice: 'User was successfully created')
+  redirect_to(users_path, notice: 'User was successfully created.')
   ...
 ```
 
