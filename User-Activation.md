@@ -4,27 +4,28 @@ First add some db fields:
 
 ### ActiveRecord
 
-```
-rails g sorcery:install user_activation  --only-submodules
+```sh
+bin/rails g sorcery:install user_activation --only-submodules
 ```
 
 
 Which will create:
 
 ```ruby
-class SorceryUserActivation < ActiveRecord::Migration
+class SorceryUserActivation < ActiveRecord::Migration[8.0]
   def change
-    add_column :users, :activation_state, :string, :default => nil
-    add_column :users, :activation_token, :string, :default => nil
-    add_column :users, :activation_token_expires_at, :datetime, :default => nil
+    add_column :users, :activation_state, :string, default: nil
+    add_column :users, :activation_token, :string, default: nil
+    add_column :users, :activation_token_expires_at, :datetime, default: nil
 
     add_index :users, :activation_token
   end
 end
 ```
 
-    rake db:migrate
-
+```sh
+bin/rails db:migrate
+```
 
 ### Mongoid
 
@@ -44,15 +45,18 @@ In addition you can add an index on the token field :
 index({ activation_token: 1 }, { unique: true, background: true })
 ```
 
-    $ rake db:mongoid:create_indexes
-
+```sh
+bin/rails db:mongoid:create_indexes
+```
 
 ***
 
 
 Now our database is ready, we need a mailer with two actions:
 
-    $ rails g mailer UserMailer activation_needed_email activation_success_email
+```sh
+bin/rails g mailer UserMailer activation_needed_email activation_success_email
+```
 
 You really don't have to use ActionMailer. You can use any ruby object that responds to the above actions. Actually these method names are configurable too! This is useful in case you want to send emails in the background, with gems such as 'delayed_job'. Simply pass your own 'mailer' and make it create the background jobs as you normally would, when triggered by Sorcery.
 
@@ -99,17 +103,17 @@ resources :users do
 end
 ```
 
-Now when a user is created, an email will be sent to him. Before saving a new user, you must call `setup_activation` to generate the activation token and its expiration time. This step is required to ensure the activation email has a valid token.
+Now, when a user is created, an activation email will be sent to them.
+When saving the user, an activation token and its expiration time will be automatically set, ensuring the email contains a valid token.
 
 ```ruby
 @user = User.new(user_params)
-@user.setup_activation
 if @user.save
-  # activation email will be sent automatically
+  # activation token will be set, and activation email will be sent automatically
 end
 ```
 
-Currently it's not a very informative email, but we will fix that:
+Currently, it's not a very informative email, but we will fix that:
 
 ```ruby
 # app/mailers/user_mailer.rb
@@ -126,7 +130,7 @@ def activation_success_email(user)
 end
 ```
 
-```ruby
+```erb
 # app/views/user_mailer/activation_needed_email.text.erb
 Welcome to example.com, <%= @user.email %>
 ===============================================
@@ -173,7 +177,7 @@ To login to the site, just follow this link: <%= @url %>.
 Thanks for joining and have a great day!
 ```
 
-Nice. The user will get an activation URL, that won't work because we didn't add the code for it. Let's add a controller action that will activate users:
+Nice. The user will receive an activation URL that won't work because we haven't added the necessary code for it. Let's add a controller action that will activate users:
 
 ```ruby
 # app/controllers/users_controller.rb
@@ -182,7 +186,7 @@ skip_before_action :require_login, :only => [:index, :new, :create, :activate]
 def activate
   if @user = User.load_from_activation_token(params[:id])
     @user.activate!
-    redirect_to(login_path, :notice => 'User was successfully activated.')
+    redirect_to login_path, notice: 'User was successfully activated.', status: :see_other
   else
     not_authenticated
   end
@@ -194,13 +198,14 @@ end
 
 If you don't want a success email, in the sorcery configuration of the model, set `activation_success_email_method_name` to *nil*.
 
-You can set various other options for this submodule. See the docs for details.
+You can set various other options for this submodule. Please take a look at the documentation for details.
 
 To resend the activation email after user changes email address, add following callbacks to the user model:
+
 ```ruby
 # app/models/user.rb
 before_update :setup_activation, if: -> { email_changed? }
-after_update :send_activation_needed_email!, if: -> { previous_changes["email"].present? }
+after_update_commit :send_activation_needed_email!, if: -> { previous_changes["email"].present? }
 ```
 
 `setup_activation` is needed here to generate a new activation token when the user's email changes.
