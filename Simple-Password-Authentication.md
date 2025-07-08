@@ -107,13 +107,13 @@ class UserSessionsController < ApplicationController
     else
       flash.now[:alert] = 'Login failed'
 
-      render action: 'new'
+      render action: 'new', status: :unprocessable_entity
     end
   end
 
   def destroy
     logout
-    redirect_to(:users, notice: 'Logged out!')
+    redirect_to :users, notice: 'Logged out!', status: :see_other
   end
 end
 ```
@@ -217,7 +217,7 @@ This means when you register a user, you will be redirected to a protected actio
 # app/controllers/users_controller.rb
 ...
 if @user.save
-  redirect_to(users_path, notice: 'User was successfully created.')
+  redirect_to users_path, notice: 'User was successfully created.', status: :see_other
   ...
 ```
 
@@ -225,7 +225,7 @@ if @user.save
 # app/controllers/application_controller.rb
 private
 def not_authenticated
-  redirect_to login_path, alert: "Please login first"
+  redirect_to login_path, alert: "Please login first", status: :see_other
 end
 ```
 
